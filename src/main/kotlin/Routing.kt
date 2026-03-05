@@ -8,97 +8,70 @@ import io.ktor.server.routing.*
 
 fun Application.configureRouting() {
 
-    val users = mutableListOf<User>()
+    val notes = mutableListOf<Note>()
     var idCounter = 1
-
-    // Initial dummy user
-    users.add(
-        User(
-            id = idCounter++,
-            name = "Nishant",
-            email = "nishant@gmail.com"
-        )
-    )
 
     routing {
 
-        // Health check
         get("/") {
             call.respond(ApiResponse("Server running"))
         }
 
-
-        get("/users") {
-            call.respond(users)
+        get("/notes") {
+            call.respond(notes)
         }
 
+        post("/notes") {
 
-        post("/users") {
+            val request = call.receive<Note>()
 
-            val request = call.receive<User>()
-
-            val newUser = User(
+            val newNote = Note(
                 id = idCounter++,
-                name = request.name,
-                email = request.email
+                title = request.title,
+                description = request.description
             )
 
-            users.add(newUser)
+            notes.add(newNote)
 
-            call.respond(HttpStatusCode.Created, newUser)
+            call.respond(HttpStatusCode.Created, newNote)
         }
 
-
-        put("/users/{id}") {
+        put("/notes/{id}") {
 
             val id = call.parameters["id"]?.toIntOrNull()
-            if (id == null) {
-                call.respond(
+                ?: return@put call.respond(
                     HttpStatusCode.BadRequest,
-                    ApiResponse("Invalid user id")
+                    ApiResponse("Invalid id")
                 )
+
+            val request = call.receive<Note>()
+            val note = notes.find { it.id == id }
+
+            if (note == null) {
+                call.respond(HttpStatusCode.NotFound, ApiResponse("Note not found"))
                 return@put
             }
 
-            val request = call.receive<User>()
-            val user = users.find { it.id == id }
+            note.title = request.title
+            note.description = request.description
 
-            if (user == null) {
-                call.respond(
-                    HttpStatusCode.NotFound,
-                    ApiResponse("User not found")
-                )
-                return@put
-            }
-
-            user.name = request.name
-            user.email = request.email
-
-            call.respond(HttpStatusCode.OK, user)
+            call.respond(HttpStatusCode.OK, note)
         }
 
+        delete("/notes/{id}") {
 
-        delete("/users") {
-
-            val id = call.request.queryParameters["id"]?.toIntOrNull()
-
-            if (id == null) {
-                call.respond(
+            val id = call.parameters["id"]?.toIntOrNull()
+                ?: return@delete call.respond(
                     HttpStatusCode.BadRequest,
-                    ApiResponse("Invalid or missing id")
+                    ApiResponse("Invalid id")
                 )
-                return@delete
-            }
 
-            val removed = users.removeIf { it.id == id }
+            val removed = notes.removeIf { it.id == id }
 
             if (removed) {
-                call.respond(ApiResponse("User deleted"))
+                call.respond(ApiResponse("Note deleted"))
             } else {
-                call.respond(
-                    HttpStatusCode.NotFound,
-                    ApiResponse("User not found")
-                )
+                call.respond(HttpStatusCode.NotFound, ApiResponse("Note not found"))
             }
         }
     }

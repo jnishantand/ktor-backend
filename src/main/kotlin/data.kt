@@ -3,10 +3,10 @@ package com.mybackend
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class User(
+data class Note(
     val id: Int? = null,
-    var name: String,
-    var email: String
+    var title: String,
+    var description: String
 )
 
 @Serializable
